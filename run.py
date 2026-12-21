@@ -75,8 +75,8 @@ def main():
         json.dump({n: s for n, s in rows}, open(os.path.join(a.out, "reference.json"), "w"), indent=1)
     if a.chat:
         p = bench.ChatPolicy(a.chat, model=a.model, temperature=a.temperature, name=a.name)
-        recs = bench.run(p, items, repeats=a.repeats,
-                         progress=lambda k: print(f"\r{k}", end="", file=sys.stderr) if k % 10 == 0 else None)
+        recs = bench.run(p, items, repeats=a.repeats, jsonl=os.path.join(a.out, f"{p.name}.jsonl"),
+                         progress=lambda k: print(f"\r{k}", end="", file=sys.stderr) if k % 5 == 0 else None)
         print(file=sys.stderr)
         s = summarise(recs)
         rows.append((p.name, s))

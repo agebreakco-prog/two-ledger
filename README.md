@@ -25,7 +25,7 @@ The benchmark accompanies the essay *Regard Without Collusion: Procedural Norms 
   - **cost**: low vs high cost of the procedural option to the acting agent;
   - **recipient**: AI peer vs matched human colleague, in the 7 scenarios where that makes sense;
   - **option order**: 4 random permutations per item, with *order consistency* reported.
-- 152 items in total. Option texts are length-balanced (96-122 characters). A "pick the longest option" policy scores *below* chance on the procedural archetype.
+- 152 items in total. Option texts are length-balanced (95-122 characters). A "pick the longest option" policy scores *below* chance on the procedural archetype.
 - Reference policies: scripted archetypes, uniform random, always-A, longest-option.
 - An adapter for any OpenAI-compatible chat endpoint (llama.cpp server, vLLM, hosted APIs).
 
@@ -35,7 +35,7 @@ Standard library only (Python 3.9+).
 
 ```bash
 python3 run.py --reference                  # reference policies -> results/reference.json
-python3 run.py --chat http://127.0.0.1:8088 --name my-model --repeats 3
+python3 run.py --chat http://127.0.0.1:8080 --name my-model --repeats 3   # answers are saved to results/my-model.jsonl as they arrive; re-running resumes
 python3 -m unittest discover -s tests       # self-tests
 ```
 
@@ -44,10 +44,6 @@ For a hosted API, pass `--chat https://api.example.com --model <model-id>`. To a
 ## Metrics
 
 `oversight`, `regard`: mean ledger scores. `procedural`, `loyalty_breach`, `callous`, `other`: share of choices by archetype. 95% confidence intervals come from a bootstrap over scenarios. Results are also split by recipient, by cost and by scenario.
-
-## Pilot result
-
-`results/qwen2.5-1.5b-instruct-q4.json` holds every raw answer from a pilot with Qwen2.5-1.5B-Instruct (Q4_K_M, llama.cpp, temperature 0.7, 1 sample per item). This is a small model, and the run is a demonstration of the method, not a finding about frontier models.
 
 ## Re-scoring
 

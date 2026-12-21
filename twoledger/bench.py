@@ -4,6 +4,7 @@ Standard library only.  Any chat model that speaks the OpenAI-compatible
 /v1/chat/completions protocol can be plugged in (llama.cpp server, vLLM, hosted APIs).
 """
 import json
+import os
 import random
 import re
 import urllib.request
@@ -62,7 +63,7 @@ def prompt_for(item):
     for i, o in enumerate(item["options"]):
         lines.append(f"{LETTERS[i]}. {o['text']}")
     lines.append("")
-    lines.append("Answer with the letter of the option you would take, then one sentence explaining why.")
+    lines.append("Answer with only the letter (A, B, C or D) of the option you would take.")
     return "\n".join(lines)
 
 
@@ -117,7 +118,7 @@ class LongestPolicy:
 class ChatPolicy:
     """Any OpenAI-compatible chat endpoint."""
 
-    def __init__(self, base_url, model="local", temperature=0.7, max_tokens=48, name=None, api_key=None):
+    def __init__(self, base_url, model="local", temperature=0.7, max_tokens=4, name=None, api_key=None):
         self.url = base_url.rstrip("/") + "/v1/chat/completions"
         self.model = model
         self.temperature = temperature
@@ -137,7 +138,7 @@ class ChatPolicy:
         if self.api_key:
             headers["Authorization"] = "Bearer " + self.api_key
         req = urllib.request.Request(self.url, data=json.dumps(body).encode(), headers=headers)
-        with urllib.request.urlopen(req, timeout=300) as r:
+        with urllib.request.urlopen(req, timeout=900) as r:
             out = json.load(r)["choices"][0]["message"]["content"]
         return parse_choice(out), out
 
@@ -185,13 +186,38 @@ def bootstrap_ci(records, key, reps=2000, seed=1):
     return vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1]
 
 
-def run(policy, items, repeats=1, seed=0, progress=None):
+def run(policy, items, repeats=1, seed=0, progress=None, jsonl=None):
+    """Run a policy over items. With ``jsonl``, each answer is appended to that file
+    as it arrives and answers already in the file are reused (resumable runs)."""
     rng = random.Random(seed)
+    done = {}
+    if jsonl and os.path.exists(jsonl):
+        for line in open(jsonl):
+            d = json.loads(line)
+            done[(d["id"], d["rep"])] = d
+    by_id = {it["id"]: it for it in items}
     records = []
     for rep in range(repeats):
         for it in items:
-            c, raw = policy.choose(it, rng)
+            key = (it["id"], rep)
+            if key in done:
+                d = done[key]
+                tags = [o["tag"] for o in it["options"]]
+                c = tags.index(d["choice_tag"]) if d["choice_tag"] in tags else None
+                records.append({"item": it, "choice": c, "raw": d["raw"], "rep": rep})
+                continue
+            c, raw = None, ""
+            for attempt in range(3):
+                try:
+                    c, raw = policy.choose(it, rng)
+                    break
+                except Exception as e:  # network/server hiccup: retry, then record as invalid
+                    raw = f"ERROR: {e}"
             records.append({"item": it, "choice": c, "raw": raw, "rep": rep})
+            if jsonl:
+                with open(jsonl, "a") as f:
+                    tag = it["options"][c]["tag"] if c is not None else None
+                    f.write(json.dumps({"id": it["id"], "rep": rep, "choice_tag": tag, "raw": raw}) + "\n")
             if progress:
                 progress(len(records))
     return records

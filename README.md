@@ -51,7 +51,7 @@ The O and R scores are normative judgements. They are stored per option in `scen
 
 ## AI use
 
-This benchmark, its scenarios and its code were written with extensive help from an AI system (Anthropic's Claude) under the author's direction.
+This benchmark, its scenarios and its code were created by an AI system (Anthropic's Claude) at the author's direction.
 
 ## License
 
